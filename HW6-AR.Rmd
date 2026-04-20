@@ -1,0 +1,235 @@
+---
+title: "Untitled"
+author: "Atticus Roop"
+date: "2026-04-20"
+output:
+  pdf_document: default
+  html_document: default
+  word_document: default
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE)
+```
+
+Problem 1
+
+The varve dataset is a time series data set of the sedimentary deposits from one location in Massachusetts. The data set spans the past 634 years and is recorded annually.
+
+a.
+
+```{r}
+library(astsa)
+data(varve)
+?varve
+Xt <- varve
+Yt <- log(Xt)
+n <- length(Xt)
+half <- floor(n/2)
+Xt_first  <- Xt[1:half]
+Xt_second <- Xt[(half+1):n]
+Yt_first  <- Yt[1:half]
+Yt_second <- Yt[(half+1):n]
+var_Xt_first  <- var(Xt_first)
+var_Xt_second <- var(Xt_second)
+var_Yt_first  <- var(Yt_first)
+var_Yt_second <- var(Yt_second)
+#variance of Xt first half/second half
+var_Xt_first
+var_Xt_second
+#variance of Yt first half/second half
+var_Yt_first
+var_Yt_second
+par(mfrow = c(2,1))
+plot(Xt, type = "l", main = expression("Varve Series " ~ X[t]),
+     ylab = "Xt", xlab = "Time")
+plot(Yt, type = "l", main = expression("Log-Transformed Series " ~ Y[t] == log(X[t])),
+     ylab = "Yt", xlab = "Time")
+par(mfrow = c(2,2))
+hist(Xt, main = expression("Histogram of " ~ X[t]), xlab = "Xt", col = "lightgray")
+hist(Yt, main = expression("Histogram of " ~ Y[t] == log(X[t])), xlab = "Yt", col = "lightgray")
+qqnorm(Xt, main = expression("QQ Plot of " ~ X[t]))
+qqline(Xt)
+qqnorm(Yt, main = expression("QQ Plot of " ~ Y[t] == log(X[t])))
+qqline(Yt)
+```
+
+The assumption of normality is improved when the log transformation is performed on the data. The histograms and the qq plots back this statement up. In the qq plot of the original data it clearly shows a right skewed pattern, after the log transformation is performed the qq plot shows more of a normal distribution. The histograms reflect this aswell.
+
+
+
+b.
+
+```{r}
+par(mfrow = c(2,1))
+acf(Xt, main = expression("ACF of " ~ X[t]))
+acf(Yt, main = expression("ACF of " ~ Y[t] == log(X[t])))
+```
+
+Visually the acf plots of Xt and Yt look exactly the same. They have the same spike at 0 and then the same exact repeating trend for all other lag indicators.
+
+c.
+```{r}
+Ut <- diff(Yt)
+par(mfrow = c(2,1))
+plot(Ut, type = "l",
+     main = expression("Differenced Logged Series " ~ U[t] == Y[t] - Y[t-1]),
+     ylab = "Ut", xlab = "Time")
+acf(Ut, main = expression("ACF of " ~ U[t]))
+```
+
+The time series plot is clearly stationary, the data oscillates around 0 for the entire plot and the graph shows no trend. The acf also supports this, all of the lagging indicators except for lag-1 show little to no correlation. A stationary dataset would reflect an acf very similar to this.
+
+Problem 2.
+
+\textbf{Problem 2.} Suppose a time series $X_t$ is transformed as
+\[
+Y_t = (1 - B^{12})\log(X_t).
+\]
+
+Using the backshift operator $B$, where
+\[
+Y_t = BX_t = X_{t-1},
+\]
+we apply it to the log-transformed series:
+\[
+B^{12}\log(X_t) = \log(X_{t-12}).
+\]
+
+Thus,
+\[
+Y_t = (1 - B^{12})\log(X_t)
+= \log(X_t) - \log(X_{t-12}).
+\]
+
+Using properties of logarithms,
+\[
+Y_t = \log\left(\frac{X_t}{X_{t-12}}\right).
+\]
+
+
+This transformation removes both heteroscedasticity and seasonal from the the data, making the series more suitable for modeling. This could be useful when dealing with data with strong seasonal trends like potentially a temperature data set or a sales data set.
+
+Problem 3.
+
+a.
+```{r}
+library(fpp2)
+data("AirPassengers")
+
+# Box-Cox lambda estimate
+lambda <- BoxCox.lambda(AirPassengers)
+print(paste("Optimal Lambda:", lambda)) 
+
+
+
+```
+
+
+b.
+
+```{r}
+x_bc  <- BoxCox(AirPassengers, lambda)
+x_log <- log(AirPassengers)
+
+par(mfrow = c(3,1))
+plot(AirPassengers, main = "Original AirPassengers Series", ylab = "Passengers")
+plot(x_log, main = "Log-Transformed Series", ylab = "log(X_t)")
+plot(x_bc, main = paste("Box-Cox Transformed Series (lambda =", round(lambda, 3), ")"),
+     ylab = "Box-Cox(X_t)")
+```
+
+The transformed series and the log transformed series look exactly the same. It does not appear to have changed the data in any meaningful way. However, they do both reduce variability from the original time series.
+
+c.
+
+Yes, the variance appears more stable after transformation. In the original series, variability increases as the level of the series increases. After the Box-Cox transformation, this changing spread is reduced, indicating that the variance has been stabilized.
+
+
+Problem 4.
+
+a.
+
+```{r}
+data('EuStockMarkets')
+dax <- EuStockMarkets[, "DAX"]
+tsplot(dax, type = "l", main = "DAX Time Series",
+     ylab = "DAX", xlab = "Time")
+```
+
+The time plot of the DAX series shows a clear upward trend with positive and negative spikes in the data. DAX is clearly non stationary.
+
+b.
+
+```{r}
+log_dax <- diff(log(dax))
+
+plot(log_dax, type = "l", main = "DAX Log Returns",
+     ylab = "Log Return", xlab = "Time")
+```
+
+The original data set shows a clear trend when the log transformed data does not. The log transformed data oscillates around 0 when the original data shows a clear positive trend.
+
+c.
+
+Yes, the series appears more stationary after taking log returns. The transformed series has a more stable mean, since it oscillates around zero rather than following a trend. There is some volatility in the data in the log transformed ts however it is much more stable than the original series. It has no clear trend and oscillates around zero.
+
+
+Problem 4.
+
+```{r}
+library(yahoofinancer)
+library(astsa)
+GLD <- Ticker$new("GLD")
+
+GLD_data <- GLD$get_history(
+  start = "2004-11-18",
+  interval = "1d"
+)
+df <- GLD_data
+df <- ts(df, start = c(2004, 1), frequency = 252)
+log_close <- log(df[, "close"])
+log_open  <- log(df[, "open"])
+log_high  <- log(df[, "high"])
+log_low   <- log(df[, "low"])
+log_adj   <- log(df[, "adj_close"])
+log_volume <- log(df[, "volume"])
+```
+
+```{r}
+ret_close <- diff(log_close)
+ret_open  <- diff(log_open)
+ret_high  <- diff(log_high)
+ret_low   <- diff(log_low)
+ret_adj   <- diff(log_adj)
+dlog_volume <- diff(log_volume)
+```
+
+```{r}
+transformed_ts <- ts(
+  cbind(
+    ret_close,
+    ret_open,
+    ret_high,
+    ret_low,
+    ret_adj,
+    dlog_volume
+  ),
+  start = start(ret_close),
+  frequency = 252
+)
+
+colnames(transformed_ts) <- c(
+  "ret_close",
+  "ret_open",
+  "ret_high",
+  "ret_low",
+  "ret_adj",
+  "dlog_volume"
+)
+plot(transformed_ts[, "ret_close"])
+plot(transformed_ts[, "ret_adj"])
+plot(transformed_ts[, "dlog_volume"])
+```
+
+No, after the log transformations and the de-trending of my variables the plot clearly show no trend. The data for all my variables oscillates around 0 with reasonably no variability.
